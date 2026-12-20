@@ -588,7 +588,7 @@ const BOTTOM_TABS = [
   ['more', 'More', ICON.more],
 ];
 const BACK_TARGET = {
-  'new-scan': 'dashboard', schedules: 'more', history: 'dashboard', findings: 'dashboard',
+  'new-scan': 'dashboard', 'attack-center': 'more', schedules: 'more', history: 'dashboard', findings: 'dashboard',
   'scan-report': 'history', osint: 'more', 'osint-report': 'osint', learn: 'more',
   'learn-module': 'learn', team: 'more', 'api-keys': 'more', branding: 'more',
   settings: 'more', 'accept-invite': 'dashboard', more: 'dashboard',
@@ -732,6 +732,86 @@ PAGES['new-scan'] = {
       });
       if (error) { box.textContent = error; box.hidden = false; btn.disabled = false; btn.innerHTML = label; return; }
       go('scan-report', { id: data.scan_id, fresh: '1' }, true);
+    });
+  }
+};
+
+
+/* ---------- Attack Testing Center ---------- 
+   This page orchestrates only the existing security-scan backend. It does
+   not add exploit execution, credential attacks, destructive probes, or
+   pretend that the selected profile runs checks the backend does not have. */
+PAGES['attack-center'] = {
+  title: 'Attack Testing Center',
+  load: () => getCredits(),
+  html: (credits) => `<div class="ph"><h1>Attack Testing Center</h1><p>Run a controlled, non-destructive security assessment against a website you own or are explicitly authorized to test. This center currently uses BLACKGLASS's existing scanner profiles; it does not execute exploit payloads or password attacks.</p></div>
+   <div class="box" style="max-width:680px;margin-bottom:16px">
+    <div class="row" style="margin-bottom:12px"><h3 style="margin:0">Assessment setup</h3><span class="badge ok">Safe checks only</span></div>
+    <form id="attackForm">
+     <div class="alert er form-error" role="alert" hidden></div>
+     <div class="field"><label for="attackUrl">Authorized target URL</label><input id="attackUrl" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://your-domain.example" required><div class="err" id="attackUrlErr"></div></div>
+     <div class="field"><label for="attackLabel">Assessment label (optional)</label><input id="attackLabel" type="text" maxlength="120" placeholder="e.g. My staging website"></div>
+     <div class="field"><label for="attackProfile">Assessment coverage</label>
+      <select id="attackProfile">
+       <option value="passive">Passive — response headers, cookies and HTTPS/TLS indicators</option>
+       <option value="standard">Standard — passive checks plus common public exposure and configuration checks</option>
+       <option value="advanced">Advanced — standard checks plus a limited same-origin crawl (up to 10 pages)</option>
+      </select>
+     </div>
+     <div class="box" style="background:var(--s2);margin-bottom:14px">
+      <h4 style="margin:0 0 8px">Safety limits</h4>
+      <ul style="margin:0;padding-left:19px;color:var(--mu);font-size:13px;line-height:1.7">
+       <li>Read-only or harmless, inert checks only.</li>
+       <li>No credential guessing, brute-force, data modification, denial-of-service, or destructive commands.</li>
+       <li>The existing backend enforces the actual checks for the selected profile.</li>
+       <li>Only assess targets within your written authorization and scope.</li>
+      </ul>
+     </div>
+     <div class="field"><label class="check"><input type="checkbox" id="attackAuthorized"><span>I own this target or have explicit written permission to assess it, and this target is within the agreed scope.</span></label></div>
+     <button class="btn primary block" type="submit">Start authorized assessment</button>
+    </form>
+   </div>
+   <div class="box">
+    <h3 style="margin-bottom:8px">What happens after you start?</h3>
+    <p class="mu" style="margin:0">BLACKGLASS submits the selected profile to its existing <code>security-scan</code> backend function. When it returns an assessment ID, you'll be taken to the normal scan report where you can review findings and export the available report formats.</p>
+    <p class="hint" style="margin-top:10px">Individual test selection, pause/stop controls, and a separate attack-test history are not yet supported by the current backend. This page does not simulate those capabilities.</p>
+   </div>`,
+  mount: () => {
+    const f = $('#attackForm');
+    if (!f) return;
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      const box = $('.form-error', f), btn = $('button[type=submit]', f);
+      box.hidden = true; $('#attackUrlErr').textContent = '';
+      const url = $('#attackUrl').value.trim();
+      if (!/^https?:\\/\\/.+/i.test(url)) {
+        $('#attackUrlErr').textContent = 'Enter a full URL starting with http:// or https://.';
+        return;
+      }
+      if (!$('#attackAuthorized').checked) {
+        box.textContent = 'Confirm that you own the target or have written authorization.';
+        box.hidden = false; return;
+      }
+      btn.disabled = true; const label = btn.innerHTML;
+      btn.innerHTML = '<span class="spin"></span> Starting assessment';
+      try {
+        const { data, error } = await callFn('security-scan', {
+          url, profile: $('#attackProfile').value, authorized: true,
+          label: $('#attackLabel').value.trim() || 'Attack Testing Center assessment'
+        });
+        if (error) {
+          box.textContent = error; box.hidden = false;
+          btn.disabled = false; btn.innerHTML = label; return;
+        }
+        if (!data || !data.scan_id) {
+          box.textContent = 'The scanner did not return an assessment ID. No report link was created.';
+          box.hidden = false; btn.disabled = false; btn.innerHTML = label; return;
+        }
+        go('scan-report', { id: data.scan_id, fresh: '1' }, true);
+      } catch (err) {
+        box.textContent = err && err.message ? err.message : 'Could not start the assessment.';
+        box.hidden = false; btn.disabled = false; btn.innerHTML = label;
+      }
     });
   }
 };
@@ -2104,6 +2184,7 @@ PAGES.more = {
      <a href="?p=osint" data-link>${ICON.search}<span class="lbl">OSINT Recon</span><span class="chev">${ICON.chev}</span></a>
      <a href="?p=learn" data-link>${ICON.book}<span class="lbl">Learning Lab</span><span class="chev">${ICON.chev}</span></a>
      <a href="?p=payloads" data-link>${ICON.layers}<span class="lbl">Payload Library</span><span class="chev">${ICON.chev}</span></a>
+     <a href="?p=attack-center" data-link>${ICON.scan}<span class="lbl">Attack Testing Center</span><span class="chev">${ICON.chev}</span></a>
      <a href="?p=bb-programs" data-link>${ICON.flag}<span class="lbl">Bug Bounty Programs</span><span class="chev">${ICON.chev}</span></a>
      <a href="?p=team" data-link>${ICON.users}<span class="lbl">Team</span><span class="chev">${ICON.chev}</span></a>
      <a href="?p=api-keys" data-link>${ICON.key}<span class="lbl">API &amp; Webhooks</span><span class="chev">${ICON.chev}</span></a>

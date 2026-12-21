@@ -753,9 +753,9 @@ PAGES['attack-center'] = {
      <div class="field"><label for="attackLabel">Assessment label (optional)</label><input id="attackLabel" type="text" maxlength="120" placeholder="e.g. My staging website"></div>
      <div class="field"><label for="attackProfile">Assessment coverage</label>
       <select id="attackProfile">
-       <option value="passive">Passive — response headers, cookies and HTTPS/TLS indicators</option>
-       <option value="standard">Standard — passive checks plus common public exposure and configuration checks</option>
-       <option value="advanced">Advanced — standard checks plus a limited same-origin crawl (up to 10 pages)</option>
+       <option value="passive">Passive — read-only, headers and public files</option>
+       <option value="standard">Standard — adds directory listing and common exposure checks</option>
+       <option value="advanced">Advanced — same checks, intended for verified authorized environments</option>
       </select>
      </div>
      <div class="box" style="background:var(--s2);margin-bottom:14px">
@@ -773,7 +773,7 @@ PAGES['attack-center'] = {
    </div>
    <div class="box">
     <h3 style="margin-bottom:8px">What happens after you start?</h3>
-    <p class="mu" style="margin:0">BLACKGLASS submits the selected profile to its existing <code>security-scan</code> backend function. When it returns an assessment ID, you'll be taken to the normal scan report where you can review findings and export the available report formats.</p>
+    <p class="mu" style="margin:0">BLACKGLASS submits the selected profile to its existing <code>security-scan</code> backend function, using the same profile definitions as the normal New Scan page. When it returns an assessment ID, you'll be taken to the normal scan report where you can review findings and export the available report formats.</p>
     <p class="hint" style="margin-top:10px">Individual test selection, pause/stop controls, and a separate attack-test history are not yet supported by the current backend. This page does not simulate those capabilities.</p>
    </div>`,
   mount: () => {

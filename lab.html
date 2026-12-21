@@ -808,7 +808,7 @@ PAGES['attack-center'] = {
       const box = $('.form-error', f), btn = $('button[type=submit]', f);
       box.hidden = true; $('#attackUrlErr').textContent = '';
       const url = $('#attackUrl').value.trim();
-      if (!/^https?:\\/\\/.+/i.test(url)) {
+      if (!/^https?:\/\/.+/i.test(url)) {
         $('#attackUrlErr').textContent = 'Enter a full URL starting with http:// or https://.';
         return;
       }
